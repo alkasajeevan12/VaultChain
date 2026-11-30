@@ -4,8 +4,12 @@ import hashlib
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
-UPLOADS_DIR = BASE_DIR / "uploads"
+
+# On Vercel containers the app root is read-only; use /tmp for writable state.
+import os as _os
+_tmp_data = Path("/tmp/vaultchain_data")
+DATA_DIR = _tmp_data if _tmp_data.exists() or _os.environ.get("VERCEL") else BASE_DIR / "data"
+UPLOADS_DIR = Path("/tmp/vaultchain_uploads") if _tmp_data.exists() or _os.environ.get("VERCEL") else BASE_DIR / "uploads"
 LEDGER_FILE = DATA_DIR / "blockchain_data.json"
 
 APP_TITLE = "VaultChain"

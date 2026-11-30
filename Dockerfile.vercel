@@ -1,0 +1,34 @@
+# Build stage
+FROM python:3.13-slim AS build
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Runtime stage
+FROM python:3.13-slim
+
+WORKDIR /app
+
+# Copy installed packages from build stage
+COPY --from=build /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
+COPY --from=build /usr/local/bin /usr/local/bin
+
+# Copy application code
+COPY . .
+
+# Vercel container functions listen on $PORT (default 3000 on Vercel)
+ENV PORT=3000
+ENV STREAMLIT_SERVER_PORT=3000
+ENV STREAMLIT_SERVER_ADDRESS=0.0.0.0
+ENV STREAMLIT_SERVER_HEADLESS=true
+ENV STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
+ENV STREAMLIT_SERVER_ENABLE_CORS=false
+ENV STREAMLIT_SERVER_ENABLE_XSRF_PROTECTION=false
+
+# Create writable data directory for blockchain ledger
+RUN mkdir -p /tmp/vaultchain_data && chmod 777 /tmp/vaultchain_data
+
+EXPOSE 3000
+
+CMD ["python", "-m", "streamlit", "run", "app.py", "--server.port=3000", "--server.address=0.0.0.0", "--server.headless=true", "--browser.gatherUsageStats=false"]
